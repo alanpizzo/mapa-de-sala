@@ -469,7 +469,7 @@ body {
   }
 
   /* 3. Esconde tudo que não é o mapa: botões, controles E A LEGENDA (.legend-section) */
-  .top-bar, .sidebar, .grid-footer-actions, .color-picker-btn, .btn-excluir, .legend-section {
+  .top-bar, .sidebar, .grid-footer-actions, .color-picker-btn, .btn-excluir, .desk-slot .student-card .btn-excluir, .legend-section {
     display: none !important;
   }
 
