@@ -1,0 +1,398 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+body {
+  background-color: #ffffff;
+  color: #002b49;
+}
+
+.container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+}
+
+.hidden { display: none !important; }
+
+/* TELA DE LOGIN */
+.login-card {
+  background: #ffffff;
+  padding: 2.5rem;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 4px 15px rgba(0, 43, 73, 0.08);
+  width: 100%;
+  max-width: 400px;
+  text-align: center;
+}
+
+.login-card h2 { margin-bottom: 0.5rem; color: #002b49; }
+.login-card p { font-size: 0.9rem; color: #004080; margin-bottom: 1.5rem; }
+
+.input-group {
+  text-align: left;
+  margin-bottom: 0.8rem;
+}
+
+.input-group label { display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.3rem; color: #002b49; }
+.input-group input, 
+.input-group textarea {
+  width: 100%;
+  padding: 0.5rem;
+  border: 1px solid #b3c6d4;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  color: #002b49;
+}
+
+/* BOTÕES GERAIS */
+.btn {
+  padding: 0.55rem 0.9rem;
+  border: none;
+  border-radius: 6px;
+  font-weight: 600;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.btn.primary { background: #002b49; color: #ffffff; }
+.btn.primary:hover { background: #004080; }
+
+.btn.secondary { background: #004080; color: #ffffff; }
+.btn.secondary:hover { background: #002b49; }
+
+.btn.warning { background: #d97706; color: #ffffff; }
+.btn.warning:hover { background: #b45309; }
+
+.btn.success { background: #059669; color: #ffffff; }
+.btn.success:hover { background: #047857; }
+
+.btn.danger-outline { 
+  background: transparent; 
+  border: 1px solid #dc2626; 
+  color: #dc2626; 
+  padding: 0.4rem 0.8rem; 
+}
+
+.error-msg { color: #dc2626; font-size: 0.85rem; margin-top: 1rem; }
+
+/* PAINEL PRINCIPAL */
+#app-screen {
+  display: flex;
+  flex-direction: column;
+  padding: 1.2rem;
+  width: 100%;
+}
+
+.top-bar {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #ffffff;
+  padding: 0.8rem 1.2rem;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 2px 8px rgba(0, 43, 73, 0.05);
+  margin-bottom: 1rem;
+}
+
+.controls { display: flex; gap: 0.6rem; align-items: center; }
+.controls select { 
+  padding: 0.5rem; 
+  border-radius: 6px; 
+  border: 1px solid #b3c6d4; 
+  color: #002b49;
+  font-weight: 600;
+}
+
+.user-info { display: flex; align-items: center; gap: 1rem; }
+#user-email { font-size: 0.85rem; font-weight: 600; color: #002b49; }
+
+.main-content {
+  display: flex;
+  width: 100%;
+  gap: 1.2rem;
+}
+
+/* SIDEBAR E LISTA DE ALUNOS */
+.sidebar {
+  width: 320px;
+  background: #ffffff;
+  padding: 1rem;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 2px 8px rgba(0, 43, 73, 0.05);
+  display: flex;
+  flex-direction: column;
+}
+
+.sidebar h3 { color: #002b49; font-size: 0.95rem; margin-bottom: 0.2rem; }
+.help-text { font-size: 0.75rem; color: #004080; margin-bottom: 0.6rem; }
+.divider { border: 0; border-top: 1px solid #e2e8f0; margin: 0.8rem 0; }
+.status-text { margin-top: 0.5rem; font-weight: 600; font-size: 0.8rem; }
+
+/* CONTAINER DOS ALUNOS FORA DA CARTEIRA */
+.students-pool {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.4rem;
+  max-height: 60vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+/* CARTÃO DO ALUNO */
+.student-card {
+  border: 1px solid #b3c6d4;
+  border-radius: 5px;
+  padding: 2px 6px;
+  background-color: #ffffff;
+  cursor: grab;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: 40px;
+  box-sizing: border-box;
+  user-select: none;
+}
+
+.student-card:hover {
+  border-color: #002b49;
+}
+
+.student-card.dragging {
+  opacity: 0.5;
+}
+
+.student-card .card-name {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #002b49;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 1;
+  text-transform: uppercase;
+}
+
+.color-picker-btn {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font-size: 0.75rem;
+  padding: 1px 3px;
+  border-radius: 3px;
+}
+.color-picker-btn:hover {
+  background: rgba(0, 0, 0, 0.1);
+}
+
+/* SANFONA / ACCORDION PARA CADASTRO DE TURMAS */
+.cad-accordion {
+  margin-top: 0.5rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  background-color: #f8fafc;
+}
+
+.cad-summary {
+  font-size: 0.8rem;
+  font-weight: bold;
+  color: #002b49;
+  padding: 0.6rem;
+  cursor: pointer;
+  user-select: none;
+}
+
+.cad-content {
+  padding: 0.8rem;
+  border-top: 1px solid #e2e8f0;
+  background: #ffffff;
+}
+
+/* ÁREA DA SALA DE AULA */
+.classroom-area {
+  flex: 1;
+  background: #ffffff;
+  padding: 1.2rem;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 2px 8px rgba(0, 43, 73, 0.05);
+}
+
+.room-orientation-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 1rem;
+  background: #f8fafc;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+}
+
+.room-element {
+  padding: 8px 14px;
+  border-radius: 6px;
+  font-weight: bold;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.door {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fde68a;
+}
+
+.desk {
+  background: #e0e7ff;
+  color: #3730a3;
+  border: 1px solid #c7d2fe;
+}
+
+.blackboard {
+  flex: 1;
+  text-align: center;
+  background: #002b49;
+  color: #ffffff;
+  padding: 8px;
+  border-radius: 6px;
+  font-weight: bold;
+  font-size: 0.85rem;
+  letter-spacing: 1px;
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.2s;
+}
+
+.blackboard:hover {
+  background: #004080;
+}
+
+/* GRADE 6x7 */
+.grid-6x7 {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  grid-template-rows: repeat(7, 1fr);
+  gap: 0.5rem;
+}
+
+.desk-slot {
+  position: relative;
+  height: 40px;
+  border: 2px dashed #cbd5e1;
+  border-radius: 6px;
+  background-color: #f8fafc;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+}
+
+.desk-slot.drag-over {
+  border-color: #002b49;
+  background: #e6f0fa;
+}
+
+.watermark-label {
+  font-size: 0.65rem;
+  color: #94a3b8;
+  font-weight: 500;
+  pointer-events: none;
+  user-select: none;
+}
+
+.desk-slot:has(.student-card) .watermark-label {
+  display: none !important;
+}
+
+.grid-footer-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 1rem;
+  margin-top: 1.2rem;
+}
+
+/* =========================================
+   REGRAS DE IMPRESSÃO / PDF
+========================================= */
+
+/* Oculta o cabeçalho de impressão na tela do computador */
+.print-only {
+  display: none;
+}
+
+@media print {
+  /* Remove o cabeçalho/rodapé padrão (URLs e Data) do navegador */
+  @page {
+    margin: 0; 
+  }
+
+  /* Define margens reais para a folha e força fundo branco */
+  body { 
+    background: white !important; 
+    padding: 1.5cm !important; 
+    margin: 0 !important;
+  }
+
+  /* QUEBRA O ALINHAMENTO CENTRAL PARA O PDF FICAR NO TOPO */
+  .container {
+    display: block !important;
+    min-height: auto !important;
+  }
+
+  /* Esconde painéis, menus e botões que não devem ir pro papel */
+  .top-bar, .sidebar, .grid-footer-actions, .color-picker-btn {
+    display: none !important;
+  }
+
+  /* Garante que a área principal ocupe todo o espaço */
+  .main-content { display: block !important; }
+  
+  .classroom-area { 
+    box-shadow: none !important; 
+    padding: 0 !important; 
+    border: none !important; 
+  }
+
+  /* Exibe e formata o nosso cabeçalho customizado (Turma e Data) */
+  .print-only {
+    display: block !important;
+    text-align: center;
+    margin-bottom: 1.5rem;
+    color: #002b49;
+    border-bottom: 2px solid #e2e8f0;
+    padding-bottom: 0.5rem;
+  }
+
+  .print-only h2 {
+    font-size: 1.4rem;
+    margin-bottom: 0.2rem;
+  }
+
+  .print-only p {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #64748b;
+  }
+
+  /* Deixa as bordas dos cartões mais fortes para a tinta da impressora */
+  .student-card {
+    border: 1px solid #333333 !important;
+  }
+
+  /* Ajusta o grid para caber melhor na folha A4 */
+  .grid-6x7 { gap: 0.4rem !important; }
+  .desk-slot { border: 1px solid #94a3b8 !important; background: white !important; height: 38px !important; }
+}

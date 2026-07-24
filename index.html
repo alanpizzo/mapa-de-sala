@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mapa de Sala de Aula</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="container">
+    <!-- TELA DE LOGIN -->
+    <div id="login-screen" class="login-card">
+      <h2>Mapa de Sala de Aula</h2>
+      <p>Acesso exclusivo para professores</p>
+      <button id="btn-google-login" class="btn primary">Entrar com Google Escola</button>
+      <div id="login-error" class="error-msg"></div>
+    </div>
+
+    <!-- PAINEL PRINCIPAL -->
+    <div id="app-screen" class="hidden">
+      <!-- BARRA SUPERIOR -->
+      <header class="top-bar">
+        <div class="controls">
+          <label for="turma-select">Turma:</label>
+          <select id="turma-select">
+            <option value="">Carregando turmas...</option>
+          </select>
+          <button id="btn-load-turma" class="btn secondary">Carregar</button>
+          <button id="btn-print-mapa" class="btn primary">🖨️ Imprimir Mapa (PDF)</button>
+        </div>
+        <div class="user-info">
+          <span id="user-email"></span>
+          <button id="btn-logout" class="btn danger-outline">Sair</button>
+        </div>
+      </header>
+
+      <!-- CONTEÚDO PRINCIPAL -->
+      <div class="main-content">
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+          <h3>Alunos Fora da Carteira</h3>
+          <p class="help-text">Arraste os alunos para as carteiras desejadas.</p>
+          
+          <div id="students-pool" class="students-pool">
+            <!-- Cartões de alunos aparecem aqui -->
+          </div>
+
+          <hr class="divider">
+
+          <!-- GERENCIAR TURMAS (SANFONA RETRÁTIL) -->
+          <details class="cad-accordion">
+            <summary class="cad-summary">➕ Cadastrar / Editar Turma</summary>
+            <div class="cad-content">
+              <div class="input-group">
+                <label for="cad-turma-input">Nome da Turma (ex: 1A):</label>
+                <input type="text" id="cad-turma-input" placeholder="Ex: 1A, 2B, 9C">
+              </div>
+              <div class="input-group">
+                <label for="cad-nomes-textarea">Cole a coluna da planilha:</label>
+                <textarea id="cad-nomes-textarea" rows="5" placeholder="Nome do Aluno&#10;Ana Maria da Silva&#10;Bruno Costa"></textarea>
+              </div>
+              <div class="actions-stack">
+                <button id="btn-cadastrar-turma" class="btn primary">Salvar/Atualizar Turma</button>
+              </div>
+              <div id="cad-status" class="status-text"></div>
+            </div>
+          </details>
+        </aside>
+
+        <!-- ÁREA DA SALA DE AULA -->
+        <main class="classroom-area">
+          
+          <!-- CABEÇALHO EXCLUSIVO PARA IMPRESSÃO (Adicionado aqui!) -->
+          <div id="print-header" class="print-only"></div>
+
+          <div class="room-orientation-bar">
+            <div id="door-indicator" class="room-element door">PORTA 🚪</div>
+            <div class="blackboard" id="blackboard-btn">QUADRO 🔄</div>
+            <div id="teacher-desk-indicator" class="room-element desk">MESA DO PROFESSOR 🖥️</div>
+          </div>
+
+          <div id="seating-grid" class="grid-6x7">
+            <!-- 42 Carteiras geradas via JS -->
+          </div>
+
+          <div class="grid-footer-actions">
+            <button id="btn-shuffle" class="btn warning">🎲 Sortear Restantes</button>
+            <button id="btn-reset-mapa" class="btn secondary">🔄 Esvaziar Carteiras</button>
+            <button id="btn-save-mapa" class="btn success">💾 Salvar Mapa</button>
+          </div>
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <!-- IMPORTAÇÃO DO SCRIPT PRINCIPAL COMO MÓDULO -->
+  <script type="module" src="app.js"></script>
+</body>
+</html>
