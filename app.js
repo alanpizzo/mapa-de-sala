@@ -10,7 +10,9 @@ import {
   getFirestore, 
   doc, 
   setDoc, 
-  getDoc 
+  getDoc,
+  collection,
+  getDocs
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
 // --- CREDENCIAIS DO FIREBASE ---
@@ -59,7 +61,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const deskIndicator = document.getElementById('teacher-desk-indicator');
   const blackboard = document.getElementById('blackboard-btn');
 
-  // Gerenciador de Alunos (Modal)
+  // Gerenciador de Alunos
   const btnManageStudents = document.getElementById('btn-manage-students');
   const managerModal = document.getElementById('manager-modal');
   const btnCloseManager = document.getElementById('btn-close-manager');
@@ -77,7 +79,7 @@ document.addEventListener('DOMContentLoaded', () => {
   ];
 
   let currentUser = null;
-  let currentData = {}; // Guarda todo o banco de dados do professor em memória
+  let currentData = { escolas: {} }; // Agora guarda os dados globais das escolas
 
   function formatarNomeCurto(nomeCompleto) {
     const partes = nomeCompleto.trim().split(/\s+/);
@@ -156,28 +158,21 @@ document.addEventListener('DOMContentLoaded', () => {
     btnPrintMapa.addEventListener('click', () => window.print());
   }
 
-  // --- NAVEGAÇÃO DE ESCOLAS E TURMAS ---
+  // --- NAVEGAÇÃO DE ESCOLAS E TURMAS (ATUALIZADO PARA MODO COLABORATIVO) ---
   async function carregarDadosDoBanco() {
     if (!currentUser) return;
     try {
-      const docRef = doc(db, 'professores', currentUser.uid);
-      const docSnap = await getDoc(docRef);
+      // Lê TODAS as escolas cadastradas no banco de dados geral
+      const querySnapshot = await getDocs(collection(db, 'escolas'));
+      currentData = { escolas: {} };
       
-      if (docSnap.exists()) {
-        currentData = docSnap.data();
-        
-        // MIGRAÇÃO AUTOMÁTICA: Se tem turmas velhas sem escola, joga para uma categoria base
-        if (currentData.turmas && !currentData.escolas) {
-          currentData.escolas = { "ESCOLA NÃO INFORMADA": currentData.turmas };
-          delete currentData.turmas;
-          await setDoc(docRef, currentData); // Atualiza no banco
-        }
-      } else {
-        currentData = { escolas: {} };
-      }
+      querySnapshot.forEach((docSnap) => {
+        currentData.escolas[docSnap.id] = docSnap.data();
+      });
+      
       atualizarSelectEscola();
     } catch (err) {
-      console.error('Erro ao buscar dados:', err);
+      console.error('Erro ao buscar dados das escolas:', err);
     }
   }
 
@@ -240,7 +235,7 @@ document.addEventListener('DOMContentLoaded', () => {
     renderizarAlunosEMapa(dadosTurma.alunos, dadosTurma.mapa || {}, dadosTurma.legendas || {});
   }
 
-  // --- CADASTRO DE TURMAS COM ESCOLA ---
+  // --- CADASTRO DE TURMAS (SALVANDO NA ESCOLA) ---
   btnCadastrarTurma.addEventListener('click', async () => {
     const escolaNome = cadEscolaInput.value.trim().toUpperCase() || "GERAL";
     const turmaNome = cadTurmaInput.value.trim().toUpperCase();
@@ -252,7 +247,6 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
-    // O "Set" aqui remove qualquer aluno duplicado instantaneamente
     const listaLimpa = textoNomes
       .split('\n')
       .map(n => formatarNomeCurto(n))
@@ -269,15 +263,16 @@ document.addEventListener('DOMContentLoaded', () => {
         legendas: currentData.escolas[escolaNome][turmaNome]?.legendas || {}
       };
 
-      const docRef = doc(db, 'professores', currentUser.uid);
-      await setDoc(docRef, currentData, { merge: true });
+      // Salva apenas no documento DESTA escola específica
+      const docRef = doc(db, 'escolas', escolaNome);
+      await setDoc(docRef, currentData.escolas[escolaNome], { merge: true });
       
-      cadStatus.textContent = `✅ Turma salva!`;
+      cadStatus.textContent = `✅ Turma salva e compartilhada!`;
       cadStatus.style.color = 'green';
       cadTurmaInput.value = '';
       cadNomesTextarea.value = '';
 
-      atualizarSelectEscola();
+      await carregarDadosDoBanco(); // Atualiza tudo
       escolaSelect.value = escolaNome;
       atualizarSelectTurma();
       turmaSelect.value = turmaNome;
@@ -298,7 +293,6 @@ document.addEventListener('DOMContentLoaded', () => {
       input.value = legendasSalvas[corKey] || `Grupo ${index + 1}`;
     });
 
-    // Remove qualquer rastro de duplicação que já estava no banco
     const alunosFiltrados = [...new Set(todosAlunos)];
     const alunosAlocados = Object.values(mapaSalvo).map(item => typeof item === 'string' ? item : item.nome);
 
@@ -341,7 +335,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnExcluir = card.querySelector('.btn-excluir');
     btnExcluir.addEventListener('click', (e) => {
       e.stopPropagation();
-      studentsPool.appendChild(card); // O CSS cuida de esconder o X na lista
+      studentsPool.appendChild(card); 
       ordenarPool();
     });
 
@@ -424,8 +418,10 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       currentData.escolas[escola][turma].mapa = mapa;
       currentData.escolas[escola][turma].legendas = legendas;
-      await setDoc(doc(db, 'professores', currentUser.uid), currentData);
-      alert('Mapa e legendas salvos!');
+      
+      // Salva no documento global da escola
+      await setDoc(doc(db, 'escolas', escola), currentData.escolas[escola], { merge: true });
+      alert('Mapa e legendas salvos para todos os professores!');
     } catch (err) {
       alert('Erro ao salvar: ' + err.message);
     }
@@ -443,7 +439,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   btnCloseManager.addEventListener('click', () => {
     managerModal.classList.add('hidden');
-    carregarTurmaSelecionada(); // Atualiza mapa com as mudanças
+    carregarTurmaSelecionada(); 
   });
 
   function renderListaGerenciamento() {
@@ -468,11 +464,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
       item.querySelector('button').addEventListener('click', async () => {
         if(confirm(`Excluir ${nome} definitivamente desta turma?`)) {
-          // Remove da lista principal
           const novaLista = currentData.escolas[escola][turma].alunos.filter(a => a !== nome);
           currentData.escolas[escola][turma].alunos = novaLista;
           
-          // Remove do mapa salvo, se estiver lá
           const mapaAtual = currentData.escolas[escola][turma].mapa || {};
           for (let slot in mapaAtual) {
             if (mapaAtual[slot].nome === nome || mapaAtual[slot] === nome) {
@@ -480,8 +474,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
           }
           
-          // Salva no Firestore instantaneamente
-          await setDoc(doc(db, 'professores', currentUser.uid), currentData);
+          await setDoc(doc(db, 'escolas', escola), currentData.escolas[escola], { merge: true });
           renderListaGerenciamento();
         }
       });
@@ -501,7 +494,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     currentData.escolas[escola][turma].alunos.push(novoNome);
-    await setDoc(doc(db, 'professores', currentUser.uid), currentData);
+    await setDoc(doc(db, 'escolas', escola), currentData.escolas[escola], { merge: true });
     newStudentInput.value = '';
     renderListaGerenciamento();
   });
