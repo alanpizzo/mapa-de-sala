@@ -27,12 +27,12 @@ body {
   border: 1px solid #e2e8f0;
   box-shadow: 0 4px 15px rgba(0, 43, 73, 0.08);
   width: 100%;
-  max-width: 400px;
+  max-width: 420px;
   text-align: center;
 }
 
-.login-card h2 { margin-bottom: 0.5rem; color: #002b49; }
-.login-card p { font-size: 0.9rem; color: #004080; margin-bottom: 1.5rem; }
+.login-card h2 { margin-bottom: 0.2rem; color: #002b49; font-size: 1.8rem; }
+.login-card .subtitle { font-size: 0.85rem; color: #004080; margin-bottom: 1.5rem; font-weight: 500; }
 
 .input-group {
   text-align: left;
@@ -145,12 +145,21 @@ body {
   grid-template-columns: repeat(2, 1fr);
   gap: 0.4rem;
   max-height: 60vh;
+  min-height: 250px; /* Mantém a área de drop aberta mesmo vazia */
   overflow-y: auto;
-  padding-right: 4px;
+  padding: 10px 4px 10px 10px; /* Mais espaço para facilitar o drag and drop */
+  background-color: #f8fafc;
+  border: 2px dashed transparent;
+}
+
+.students-pool.drag-over {
+  border-color: #002b49;
+  background-color: #e6f0fa;
 }
 
 /* CARTÃO DO ALUNO */
 .student-card {
+  position: relative;
   border: 1px solid #b3c6d4;
   border-radius: 5px;
   padding: 2px 6px;
@@ -184,6 +193,42 @@ body {
   text-transform: uppercase;
 }
 
+/* BOTÃO X PARA EXCLUIR ALUNO DA CARTEIRA */
+.btn-excluir {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  background-color: #ef4444;
+  color: #ffffff;
+  border: none;
+  border-radius: 50%;
+  width: 18px;
+  height: 18px;
+  font-size: 10px;
+  font-weight: bold;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  z-index: 10;
+  transition: transform 0.1s, background-color 0.2s;
+}
+
+.btn-excluir:hover {
+  background-color: #dc2626;
+  transform: scale(1.15);
+}
+
+/* REGRAS DE VISIBILIDADE DO BOTÃO X */
+.student-card .btn-excluir {
+  display: none !important; /* Escondido por padrão na lista */
+}
+
+.desk-slot .student-card .btn-excluir {
+  display: flex !important; /* Aparece sozinho quando entra na carteira */
+}
+
+/* SISTEMA DE CORES DAS PANELINHAS / GRUPOS */
 .color-picker-btn {
   background: transparent;
   border: none;
@@ -192,8 +237,60 @@ body {
   padding: 1px 3px;
   border-radius: 3px;
 }
-.color-picker-btn:hover {
-  background: rgba(0, 0, 0, 0.1);
+.color-picker-btn:hover { background: rgba(0, 0, 0, 0.1); }
+
+.cor-1 { background-color: #e0f2fe !important; border-color: #38bdf8 !important; color: #0369a1 !important; }
+.cor-2 { background-color: #fef3c7 !important; border-color: #facc15 !important; color: #854d0e !important; }
+.cor-3 { background-color: #dcfce7 !important; border-color: #4ade80 !important; color: #166534 !important; }
+.cor-4 { background-color: #f3e8ff !important; border-color: #c084fc !important; color: #6b21a8 !important; }
+.cor-5 { background-color: #ffedd5 !important; border-color: #fb923c !important; color: #9a3412 !important; }
+.cor-6 { background-color: #ffe4e6 !important; border-color: #fb7185 !important; color: #9f1239 !important; }
+
+/* PAINEL DE LEGENDAS */
+.legend-section {
+  margin-top: 1rem;
+  background: #f8fafc;
+  padding: 0.8rem;
+  border-radius: 6px;
+  border: 1px solid #e2e8f0;
+}
+
+.legend-section h4 {
+  font-size: 0.8rem;
+  color: #002b49;
+  margin-bottom: 0.5rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.legend-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.legend-badge {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  border: 1px solid #cbd5e1;
+  flex-shrink: 0;
+}
+
+.legend-input {
+  width: 100%;
+  font-size: 0.75rem;
+  padding: 2px 4px;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  color: #002b49;
+  background: #ffffff;
 }
 
 /* SANFONA / ACCORDION PARA CADASTRO DE TURMAS */
@@ -276,9 +373,7 @@ body {
   transition: background 0.2s;
 }
 
-.blackboard:hover {
-  background: #004080;
-}
+.blackboard:hover { background: #004080; }
 
 /* GRADE 6x7 */
 .grid-6x7 {
@@ -324,40 +419,55 @@ body {
   margin-top: 1.2rem;
 }
 
-/* =========================================
-   REGRAS DE IMPRESSÃO / PDF
-========================================= */
-
-/* Oculta o cabeçalho de impressão na tela do computador */
-.print-only {
-  display: none;
+/* MODAL DE GERENCIAMENTO DE ALUNOS */
+.modal-overlay {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0, 43, 73, 0.6);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
 }
 
-@media print {
-  /* Remove o cabeçalho/rodapé padrão (URLs e Data) do navegador */
-  @page {
-    margin: 0; 
-  }
+.modal-content {
+  background: white;
+  padding: 1.5rem;
+  border-radius: 8px;
+  width: 90%;
+  max-width: 500px;
+  max-height: 80vh;
+  overflow-y: auto;
+}
 
-  /* Define margens reais para a folha e força fundo branco */
+.modal-content h3 { margin-bottom: 1rem; color: #002b49; }
+.student-list-item {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 0.5rem; border-bottom: 1px solid #e2e8f0;
+}
+
+/* REGRAS DE IMPRESSÃO / PDF */
+.print-only { display: none; }
+
+@media print {
+  @page { margin: 0; }
+
   body { 
     background: white !important; 
     padding: 1.5cm !important; 
     margin: 0 !important;
   }
 
-  /* QUEBRA O ALINHAMENTO CENTRAL PARA O PDF FICAR NO TOPO */
   .container {
     display: block !important;
     min-height: auto !important;
   }
 
-  /* Esconde painéis, menus e botões que não devem ir pro papel */
-  .top-bar, .sidebar, .grid-footer-actions, .color-picker-btn {
+  /* ESCONDE CONTROLES, BOTÕES DE EXCLUIR E A LEGENDA NO PDF */
+  .top-bar, .sidebar, .grid-footer-actions, .color-picker-btn, .btn-excluir, .legend-section {
     display: none !important;
   }
 
-  /* Garante que a área principal ocupe todo o espaço */
   .main-content { display: block !important; }
   
   .classroom-area { 
@@ -366,33 +476,28 @@ body {
     border: none !important; 
   }
 
-  /* Exibe e formata o nosso cabeçalho customizado (Turma e Data) */
   .print-only {
     display: block !important;
     text-align: center;
     margin-bottom: 1.5rem;
-    color: #002b49;
-    border-bottom: 2px solid #e2e8f0;
+    color: black !important; /* Força P&B */
+    border-bottom: 2px solid black !important;
     padding-bottom: 0.5rem;
   }
 
-  .print-only h2 {
-    font-size: 1.4rem;
-    margin-bottom: 0.2rem;
+  .print-only h2 { font-size: 1.4rem; margin-bottom: 0.2rem; }
+  .print-only p { font-size: 0.9rem; font-weight: 600; color: black !important; }
+
+  /* GARANTE QUE O CARTÃO DO ALUNO FIQUE ESTRITAMENTE PRETO E BRANCO */
+  .student-card { 
+    border: 1px solid black !important; 
+    background: white !important;
+  }
+  
+  .student-card .card-name {
+    color: black !important;
   }
 
-  .print-only p {
-    font-size: 0.9rem;
-    font-weight: 600;
-    color: #64748b;
-  }
-
-  /* Deixa as bordas dos cartões mais fortes para a tinta da impressora */
-  .student-card {
-    border: 1px solid #333333 !important;
-  }
-
-  /* Ajusta o grid para caber melhor na folha A4 */
   .grid-6x7 { gap: 0.4rem !important; }
   .desk-slot { border: 1px solid #94a3b8 !important; background: white !important; height: 38px !important; }
 }
