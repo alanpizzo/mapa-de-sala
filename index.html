@@ -3,97 +3,149 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Mapa de Sala de Aula</title>
+  <title>F.R.A.N. - Mapa de Sala</title>
+  <!-- Puxa o seu arquivo de Estilos -->
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+
   <div class="container">
+    
     <!-- TELA DE LOGIN -->
     <div id="login-screen" class="login-card">
-      <h2>Mapa de Sala de Aula</h2>
-      <p>Acesso exclusivo para professores</p>
-      <button id="btn-google-login" class="btn primary">Entrar com Google Escola</button>
+      <h2>F.R.A.N.</h2>
+      <p class="subtitle">Gestor de Mapas de Sala de Aula</p>
+      
+      <button id="btn-google-login" class="btn primary">
+        Entrar com conta Google
+      </button>
       <div id="login-error" class="error-msg"></div>
+      
+      <p style="margin-top: 1rem; font-size: 0.75rem; color: #64748b;">
+        Acesso restrito para e-mails @escola.pr.gov.br
+      </p>
     </div>
 
-    <!-- PAINEL PRINCIPAL -->
+    <!-- TELA DO APLICATIVO PRINCIPAL -->
     <div id="app-screen" class="hidden">
+      
       <!-- BARRA SUPERIOR -->
       <header class="top-bar">
         <div class="controls">
-          <label for="turma-select">Turma:</label>
-          <select id="turma-select">
-            <option value="">Carregando turmas...</option>
+          <!-- NOVO: Filtro de Escola -->
+          <select id="escola-select">
+            <option value="">Carregando escolas...</option>
           </select>
-          <button id="btn-load-turma" class="btn secondary">Carregar</button>
-          <button id="btn-print-mapa" class="btn primary">🖨️ Imprimir Mapa (PDF)</button>
+          
+          <select id="turma-select">
+            <option value="">Selecione uma Turma</option>
+          </select>
+          
+          <button id="btn-load-turma" class="btn primary">Carregar Mapa</button>
+          <!-- NOVO: Botão Gerenciar -->
+          <button id="btn-manage-students" class="btn secondary">Gerenciar Alunos</button>
         </div>
+        
         <div class="user-info">
-          <span id="user-email"></span>
+          <span id="user-email">email@escola.pr.gov.br</span>
           <button id="btn-logout" class="btn danger-outline">Sair</button>
         </div>
       </header>
 
-      <!-- CONTEÚDO PRINCIPAL -->
-      <div class="main-content">
-        <!-- SIDEBAR -->
+      <main class="main-content">
+        
+        <!-- SIDEBAR ESQUERDA -->
         <aside class="sidebar">
-          <h3>Alunos Fora da Carteira</h3>
-          <p class="help-text">Arraste os alunos para as carteiras desejadas.</p>
+          <h3>Alunos sem carteira</h3>
+          <p class="help-text">Arraste para a direita</p>
           
-          <div id="students-pool" class="students-pool">
-            <!-- Cartões de alunos aparecem aqui -->
+          <div class="students-pool" id="students-pool">
+            <!-- Cartões de alunos aparecerão aqui -->
           </div>
 
           <hr class="divider">
 
-          <!-- GERENCIAR TURMAS (SANFONA RETRÁTIL) -->
-          <details class="cad-accordion">
-            <summary class="cad-summary">➕ Cadastrar / Editar Turma</summary>
-            <div class="cad-content">
-              <div class="input-group">
-                <label for="cad-turma-input">Nome da Turma (ex: 1A):</label>
-                <input type="text" id="cad-turma-input" placeholder="Ex: 1A, 2B, 9C">
+          <!-- ACORDEÃO DE CADASTRO -->
+          <div class="cad-accordion">
+            <details>
+              <summary class="cad-summary">➕ Cadastrar Nova Turma</summary>
+              <div class="cad-content">
+                <div class="input-group">
+                  <label>Escola (Ex: C.E. Machado de Assis)</label>
+                  <input type="text" id="cad-escola-input" placeholder="Nome da Instituição">
+                </div>
+                <div class="input-group">
+                  <label>Nome / Nº da Turma</label>
+                  <input type="text" id="cad-turma-input" placeholder="Ex: 6º A">
+                </div>
+                <div class="input-group">
+                  <label>Cole a lista de alunos (um por linha)</label>
+                  <textarea id="cad-nomes-textarea" rows="4" placeholder="João Silva..."></textarea>
+                </div>
+                <button id="btn-cadastrar-turma" class="btn success" style="width: 100%;">Salvar Turma</button>
+                <div id="cad-status" class="status-text"></div>
               </div>
-              <div class="input-group">
-                <label for="cad-nomes-textarea">Cole a coluna da planilha:</label>
-                <textarea id="cad-nomes-textarea" rows="5" placeholder="Nome do Aluno&#10;Ana Maria da Silva&#10;Bruno Costa"></textarea>
-              </div>
-              <div class="actions-stack">
-                <button id="btn-cadastrar-turma" class="btn primary">Salvar/Atualizar Turma</button>
-              </div>
-              <div id="cad-status" class="status-text"></div>
-            </div>
-          </details>
+            </details>
+          </div>
         </aside>
 
-        <!-- ÁREA DA SALA DE AULA -->
-        <main class="classroom-area">
-          
-          <!-- CABEÇALHO EXCLUSIVO PARA IMPRESSÃO (Adicionado aqui!) -->
-          <div id="print-header" class="print-only"></div>
-
-          <div class="room-orientation-bar">
-            <div id="door-indicator" class="room-element door">PORTA 🚪</div>
-            <div class="blackboard" id="blackboard-btn">QUADRO 🔄</div>
-            <div id="teacher-desk-indicator" class="room-element desk">MESA DO PROFESSOR 🖥️</div>
+        <!-- ÁREA DA SALA DE AULA (DIREITA) -->
+        <section class="classroom-area">
+          <!-- CABEÇALHO PARA IMPRESSÃO -->
+          <div id="print-header" class="print-only">
+            <!-- Injetado via JS -->
           </div>
 
-          <div id="seating-grid" class="grid-6x7">
-            <!-- 42 Carteiras geradas via JS -->
+          <div class="room-orientation-bar">
+            <div id="door-indicator" class="room-element door">🚪 Porta</div>
+            <div id="blackboard-btn" class="room-element blackboard">MURAL / QUADRO (Clique para inverter)</div>
+            <div id="teacher-desk-indicator" class="room-element desk">Mesa do Professor</div>
+          </div>
+
+          <div class="grid-6x7" id="seating-grid">
+            <!-- As 42 carteiras são geradas pelo JS -->
+          </div>
+          
+          <!-- PAINEL DE LEGENDAS -->
+          <div class="legend-section">
+            <h4>Legenda do Professor (Não sai na impressão)</h4>
+            <div class="legend-grid">
+              <div class="legend-item"><span class="legend-badge cor-1"></span><input type="text" id="legenda-cor-1" class="legend-input" placeholder="Grupo 1 (ex: Inclusão)"></div>
+              <div class="legend-item"><span class="legend-badge cor-2"></span><input type="text" id="legenda-cor-2" class="legend-input" placeholder="Grupo 2 (ex: TDAH)"></div>
+              <div class="legend-item"><span class="legend-badge cor-3"></span><input type="text" id="legenda-cor-3" class="legend-input" placeholder="Grupo 3 (ex: Duplas)"></div>
+              <div class="legend-item"><span class="legend-badge cor-4"></span><input type="text" id="legenda-cor-4" class="legend-input" placeholder="Grupo 4"></div>
+              <div class="legend-item"><span class="legend-badge cor-5"></span><input type="text" id="legenda-cor-5" class="legend-input" placeholder="Grupo 5"></div>
+              <div class="legend-item"><span class="legend-badge cor-6"></span><input type="text" id="legenda-cor-6" class="legend-input" placeholder="Grupo 6"></div>
+            </div>
           </div>
 
           <div class="grid-footer-actions">
-            <button id="btn-shuffle" class="btn warning">🎲 Sortear Restantes</button>
-            <button id="btn-reset-mapa" class="btn secondary">🔄 Esvaziar Carteiras</button>
-            <button id="btn-save-mapa" class="btn success">💾 Salvar Mapa</button>
+            <button id="btn-shuffle" class="btn warning">Sorteio Rápido</button>
+            <button id="btn-reset-mapa" class="btn danger-outline">Limpar Sala</button>
+            <button id="btn-print-mapa" class="btn secondary">Imprimir PDF</button>
+            <button id="btn-save-mapa" class="btn primary">💾 Salvar Alterações</button>
           </div>
-        </main>
+        </section>
+      </main>
+
+      <!-- MODAL DE GERENCIAMENTO DE ALUNOS (ESCONDIDO) -->
+      <div id="manager-modal" class="modal-overlay hidden">
+        <div class="modal-content">
+          <h3>Gerenciar Alunos da Turma</h3>
+          <div style="display: flex; gap: 8px; margin-bottom: 1rem;">
+            <input type="text" id="new-student-input" placeholder="Nome do novo aluno" style="flex: 1; padding: 0.4rem;">
+            <button id="btn-add-student" class="btn success">+ Adicionar</button>
+          </div>
+          <div id="student-list-container" style="display: flex; flex-direction: column; gap: 0.5rem;">
+            <!-- Lista de alunos com botões de excluir (lixeira) injetada via JS -->
+          </div>
+          <button id="btn-close-manager" class="btn primary" style="margin-top: 1.5rem; width: 100%;">Concluir e Fechar</button>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- IMPORTAÇÃO DO SCRIPT PRINCIPAL COMO MÓDULO -->
+  <!-- Puxa o seu arquivo de Inteligência/Lógica -->
   <script type="module" src="app.js"></script>
 </body>
 </html>
