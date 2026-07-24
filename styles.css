@@ -450,12 +450,19 @@ body {
 .print-only { display: none; }
 
 @media print {
-  @page { margin: 0; }
+  /* 1. Força o papel A4 no formato Paisagem (deitado) com margens iguais */
+  @page { 
+    size: A4 landscape;
+    margin: 1cm; 
+  }
 
+  /* 2. Garante que as cores de fundo dos cartões saiam no PDF e zera sobras */
   body { 
     background: white !important; 
-    padding: 1.5cm !important; 
+    padding: 0 !important; 
     margin: 0 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 
   .container {
@@ -463,8 +470,8 @@ body {
     min-height: auto !important;
   }
 
-  /* ESCONDE CONTROLES, BOTÕES DE EXCLUIR E A LEGENDA NO PDF */
-  .top-bar, .sidebar, .grid-footer-actions, .color-picker-btn, .btn-excluir, .legend-section {
+  /* 3. Esconde barra lateral, botões de excluir e paleta de cores (MANTÉM a legenda) */
+  .top-bar, .sidebar, .grid-footer-actions, .color-picker-btn, .btn-excluir {
     display: none !important;
   }
 
@@ -480,7 +487,7 @@ body {
     display: block !important;
     text-align: center;
     margin-bottom: 1.5rem;
-    color: black !important; /* Força P&B */
+    color: black !important;
     border-bottom: 2px solid black !important;
     padding-bottom: 0.5rem;
   }
@@ -488,16 +495,7 @@ body {
   .print-only h2 { font-size: 1.4rem; margin-bottom: 0.2rem; }
   .print-only p { font-size: 0.9rem; font-weight: 600; color: black !important; }
 
-  /* GARANTE QUE O CARTÃO DO ALUNO FIQUE ESTRITAMENTE PRETO E BRANCO */
-  .student-card { 
-    border: 1px solid black !important; 
-    background: white !important;
-  }
-  
-  .student-card .card-name {
-    color: black !important;
-  }
-
+  /* 4. Ajustes da grade para caber bem no papel deitado */
   .grid-6x7 { gap: 0.4rem !important; }
   .desk-slot { border: 1px solid #94a3b8 !important; background: white !important; height: 38px !important; }
 }
