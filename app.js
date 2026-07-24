@@ -13,7 +13,7 @@ import {
   getDoc 
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
-// --- COLE SUAS CREDENCIAIS REAIS DO FIREBASE AQUI ---
+// --- CREDENCIAIS DO FIREBASE ---
 const firebaseConfig = {
     apiKey: "AIzaSyDDDKdavmHUH0yXLw4beRPrwAju4-esd2Y",
     authDomain: "gestao-mapas-de-sala.firebaseapp.com",
@@ -37,12 +37,14 @@ document.addEventListener('DOMContentLoaded', () => {
   const userEmailDisplay = document.getElementById('user-email');
   const loginError = document.getElementById('login-error');
 
+  const escolaSelect = document.getElementById('escola-select');
   const turmaSelect = document.getElementById('turma-select');
   const btnLoadTurma = document.getElementById('btn-load-turma');
   const btnPrintMapa = document.getElementById('btn-print-mapa');
   const btnSaveMapa = document.getElementById('btn-save-mapa');
   const printHeader = document.getElementById('print-header'); 
   
+  const cadEscolaInput = document.getElementById('cad-escola-input');
   const cadTurmaInput = document.getElementById('cad-turma-input');
   const cadNomesTextarea = document.getElementById('cad-nomes-textarea');
   const btnCadastrarTurma = document.getElementById('btn-cadastrar-turma');
@@ -57,7 +59,14 @@ document.addEventListener('DOMContentLoaded', () => {
   const deskIndicator = document.getElementById('teacher-desk-indicator');
   const blackboard = document.getElementById('blackboard-btn');
 
-  // Inputs das Legendas
+  // Gerenciador de Alunos (Modal)
+  const btnManageStudents = document.getElementById('btn-manage-students');
+  const managerModal = document.getElementById('manager-modal');
+  const btnCloseManager = document.getElementById('btn-close-manager');
+  const studentListContainer = document.getElementById('student-list-container');
+  const newStudentInput = document.getElementById('new-student-input');
+  const btnAddStudent = document.getElementById('btn-add-student');
+
   const legendInputs = [
     document.getElementById('legenda-cor-1'),
     document.getElementById('legenda-cor-2'),
@@ -68,16 +77,14 @@ document.addEventListener('DOMContentLoaded', () => {
   ];
 
   let currentUser = null;
-  let currentTurma = null;
+  let currentData = {}; // Guarda todo o banco de dados do professor em memória
 
-  // Função para encurtar nomes muito grandes
   function formatarNomeCurto(nomeCompleto) {
     const partes = nomeCompleto.trim().split(/\s+/);
     if (partes.length <= 2) return nomeCompleto;
     return `${partes[0]} ${partes[partes.length - 1]}`;
   }
 
-  // Ordena os alunos no painel esquerdo em Ordem Alfabética
   function ordenarPool() {
     const cards = Array.from(studentsPool.querySelectorAll('.student-card'));
     cards.sort((a, b) => a.dataset.nome.localeCompare(b.dataset.nome));
@@ -108,7 +115,7 @@ document.addEventListener('DOMContentLoaded', () => {
       loginScreen.classList.add('hidden');
       appScreen.classList.remove('hidden');
       buildGrid();
-      await carregarListaDeTurmas();
+      await carregarDadosDoBanco();
     } else {
       currentUser = null;
       loginScreen.classList.remove('hidden');
@@ -116,24 +123,21 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // --- MONTAGEM DA GRADE DE CARTEIRAS ---
+  // --- MONTAGEM DA GRADE ---
   function buildGrid() {
-    seatingGrid.innerHTML = ''; // Esvazia toda a grade (resolve bug do clone de carteiras)
+    seatingGrid.innerHTML = '';
     for (let i = 1; i <= 42; i++) {
       const desk = document.createElement('div');
       desk.className = 'desk-slot';
       desk.dataset.deskId = `slot-${i}`;
       desk.innerHTML = `<span class="watermark-label">🪑 Carteira Vazia</span>`;
-      
       desk.addEventListener('dragover', e => e.preventDefault());
       desk.addEventListener('drop', handleDropOnDesk);
       seatingGrid.appendChild(desk);
     }
   }
 
-  // --- INVERSÃO PORTA/MESA ---
   if (blackboard) {
-    blackboard.title = 'Clique para alternar o lado da porta e da mesa';
     blackboard.addEventListener('click', () => {
       const parent = blackboard.parentElement;
       if (doorIndicator && deskIndicator && parent) {
@@ -148,156 +152,174 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // --- IMPRESSÃO ---
   if (btnPrintMapa) {
-    btnPrintMapa.addEventListener('click', () => {
-      window.print();
-    });
+    btnPrintMapa.addEventListener('click', () => window.print());
   }
 
-  // --- BUSCA DAS TURMAS E PREENCHIMENTO DO SELECT ---
-  async function carregarListaDeTurmas() {
+  // --- NAVEGAÇÃO DE ESCOLAS E TURMAS ---
+  async function carregarDadosDoBanco() {
     if (!currentUser) return;
     try {
       const docRef = doc(db, 'professores', currentUser.uid);
       const docSnap = await getDoc(docRef);
-      turmaSelect.innerHTML = '';
       
-      if (docSnap.exists() && docSnap.data().turmas) {
-        const turmas = docSnap.data().turmas;
-        const nomesTurmas = Object.keys(turmas).sort(); // Ordena as turmas no select
+      if (docSnap.exists()) {
+        currentData = docSnap.data();
         
-        if (nomesTurmas.length === 0) {
-          turmaSelect.innerHTML = '<option value="">Nenhuma turma cadastrada</option>';
-          return;
+        // MIGRAÇÃO AUTOMÁTICA: Se tem turmas velhas sem escola, joga para uma categoria base
+        if (currentData.turmas && !currentData.escolas) {
+          currentData.escolas = { "ESCOLA NÃO INFORMADA": currentData.turmas };
+          delete currentData.turmas;
+          await setDoc(docRef, currentData); // Atualiza no banco
         }
-
-        nomesTurmas.forEach(nome => {
-          const opt = document.createElement('option');
-          opt.value = nome;
-          opt.textContent = `Turma ${nome}`;
-          turmaSelect.appendChild(opt);
-        });
-
-        turmaSelect.value = nomesTurmas[0];
-        carregarTurmaSelecionada();
-
       } else {
-        turmaSelect.innerHTML = '<option value="">Nenhuma turma cadastrada</option>';
+        currentData = { escolas: {} };
       }
+      atualizarSelectEscola();
     } catch (err) {
-      console.error('Erro ao buscar turmas:', err);
+      console.error('Erro ao buscar dados:', err);
     }
   }
 
-  turmaSelect.addEventListener('change', carregarTurmaSelecionada);
-  btnLoadTurma.addEventListener('click', carregarTurmaSelecionada);
+  function atualizarSelectEscola() {
+    escolaSelect.innerHTML = '';
+    const escolas = Object.keys(currentData.escolas || {}).sort();
+    
+    if (escolas.length === 0) {
+      escolaSelect.innerHTML = '<option value="">Nenhuma escola cadastrada</option>';
+      turmaSelect.innerHTML = '<option value="">Nenhuma turma</option>';
+      return;
+    }
 
-  async function carregarTurmaSelecionada() {
-    const turmaNome = turmaSelect.value;
-    if (!turmaNome) return;
-    currentTurma = turmaNome;
+    escolas.forEach(esc => {
+      escolaSelect.appendChild(new Option(esc, esc));
+    });
+    
+    atualizarSelectTurma();
+  }
+
+  escolaSelect.addEventListener('change', atualizarSelectTurma);
+
+  function atualizarSelectTurma() {
+    turmaSelect.innerHTML = '';
+    const escolaAtual = escolaSelect.value;
+    
+    if (!escolaAtual || !currentData.escolas[escolaAtual]) return;
+
+    const turmas = Object.keys(currentData.escolas[escolaAtual]).sort();
+    
+    if (turmas.length === 0) {
+      turmaSelect.innerHTML = '<option value="">Nenhuma turma</option>';
+      return;
+    }
+
+    turmas.forEach(t => {
+      turmaSelect.appendChild(new Option(`Turma ${t}`, t));
+    });
+
+    carregarTurmaSelecionada();
+  }
+
+  btnLoadTurma.addEventListener('click', carregarTurmaSelecionada);
+  turmaSelect.addEventListener('change', carregarTurmaSelecionada);
+
+  function carregarTurmaSelecionada() {
+    const escola = escolaSelect.value;
+    const turma = turmaSelect.value;
+    if (!escola || !turma) return;
 
     if (printHeader) {
-      const dataHoje = new Date().toLocaleDateString('pt-BR');
       printHeader.innerHTML = `
-        <h2>Mapa de Sala de Aula - Turma: ${turmaNome}</h2>
-        <p>Data: ${dataHoje}</p>
+        <h2>${escola}</h2>
+        <h3>Mapa de Sala - Turma: ${turma}</h3>
+        <p>Data: ${new Date().toLocaleDateString('pt-BR')}</p>
       `;
     }
 
-    try {
-      const docRef = doc(db, 'professores', currentUser.uid);
-      const docSnap = await getDoc(docRef);
-      if (docSnap.exists() && docSnap.data().turmas[turmaNome]) {
-        const dadosTurma = docSnap.data().turmas[turmaNome];
-        renderizarAlunosEMapa(dadosTurma.alunos, dadosTurma.mapa || {}, dadosTurma.legendas || {});
-      }
-    } catch (err) {
-      alert('Erro ao carregar turma: ' + err.message);
-    }
+    const dadosTurma = currentData.escolas[escola][turma];
+    renderizarAlunosEMapa(dadosTurma.alunos, dadosTurma.mapa || {}, dadosTurma.legendas || {});
   }
 
-  // --- CADASTRO/EDIÇÃO DE TURMAS ---
+  // --- CADASTRO DE TURMAS COM ESCOLA ---
   btnCadastrarTurma.addEventListener('click', async () => {
-    const nomeTurma = cadTurmaInput.value.trim().toUpperCase();
+    const escolaNome = cadEscolaInput.value.trim().toUpperCase() || "GERAL";
+    const turmaNome = cadTurmaInput.value.trim().toUpperCase();
     const textoNomes = cadNomesTextarea.value.trim();
 
-    if (!nomeTurma || !textoNomes) {
-      cadStatus.textContent = '⚠️ Preencha o nome e a lista de alunos.';
+    if (!turmaNome || !textoNomes) {
+      cadStatus.textContent = '⚠️ Preencha a turma e a lista de alunos.';
       cadStatus.style.color = 'red';
       return;
     }
 
-    const listaAlunos = textoNomes
+    // O "Set" aqui remove qualquer aluno duplicado instantaneamente
+    const listaLimpa = textoNomes
       .split('\n')
-      .map(n => n.trim())
-      .filter(n => n.length > 0)
-      .map(n => formatarNomeCurto(n));
+      .map(n => formatarNomeCurto(n))
+      .filter(n => n.length > 0);
+    const alunosUnicos = [...new Set(listaLimpa)];
     
     try {
-      const docRef = doc(db, 'professores', currentUser.uid);
-      const docSnap = await getDoc(docRef);
-      let dadosAtuais = docSnap.exists() ? docSnap.data() : { turmas: {} };
-      if (!dadosAtuais.turmas) dadosAtuais.turmas = {};
+      if (!currentData.escolas) currentData.escolas = {};
+      if (!currentData.escolas[escolaNome]) currentData.escolas[escolaNome] = {};
 
-      dadosAtuais.turmas[nomeTurma] = {
-        alunos: listaAlunos,
-        mapa: dadosAtuais.turmas[nomeTurma]?.mapa || {}, // Preserva mapa se já existir
-        legendas: dadosAtuais.turmas[nomeTurma]?.legendas || {} // Preserva legendas se já existir
+      currentData.escolas[escolaNome][turmaNome] = {
+        alunos: alunosUnicos,
+        mapa: currentData.escolas[escolaNome][turmaNome]?.mapa || {},
+        legendas: currentData.escolas[escolaNome][turmaNome]?.legendas || {}
       };
 
-      await setDoc(docRef, dadosAtuais, { merge: true });
-      cadStatus.textContent = `✅ Turma ${nomeTurma} salva com sucesso!`;
+      const docRef = doc(db, 'professores', currentUser.uid);
+      await setDoc(docRef, currentData, { merge: true });
+      
+      cadStatus.textContent = `✅ Turma salva!`;
       cadStatus.style.color = 'green';
       cadTurmaInput.value = '';
       cadNomesTextarea.value = '';
 
-      await carregarListaDeTurmas();
-      turmaSelect.value = nomeTurma;
+      atualizarSelectEscola();
+      escolaSelect.value = escolaNome;
+      atualizarSelectTurma();
+      turmaSelect.value = turmaNome;
       carregarTurmaSelecionada();
     } catch (err) {
-      cadStatus.textContent = 'Erro ao salvar: ' + err.message;
+      cadStatus.textContent = 'Erro: ' + err.message;
       cadStatus.style.color = 'red';
     }
   });
 
-  // --- RENDERIZAÇÃO DOS CARTÕES DE ALUNOS ---
+  // --- RENDERIZAÇÃO DOS ALUNOS ---
   function renderizarAlunosEMapa(todosAlunos, mapaSalvo, legendasSalvas) {
-    buildGrid(); // Passa a vassoura antes de carregar
+    buildGrid();
     studentsPool.innerHTML = '';
 
-    // Restaura as legendas salvas
     legendInputs.forEach((input, index) => {
       const corKey = `cor-${index + 1}`;
       input.value = legendasSalvas[corKey] || `Grupo ${index + 1}`;
     });
 
+    // Remove qualquer rastro de duplicação que já estava no banco
+    const alunosFiltrados = [...new Set(todosAlunos)];
     const alunosAlocados = Object.values(mapaSalvo).map(item => typeof item === 'string' ? item : item.nome);
 
-    // Coloca alunos que já tem carteira
     Object.keys(mapaSalvo).forEach(deskId => {
       const slot = seatingGrid.querySelector(`[data-desk-id="${deskId}"]`);
       if (slot) {
         const item = mapaSalvo[deskId];
         const nomeAluno = typeof item === 'string' ? item : item.nome;
         const corCard = typeof item === 'object' ? item.cor : '';
-        
         const card = criarCardAluno(nomeAluno, corCard);
-        card.querySelector('.btn-excluir').style.display = 'flex'; // Exibe botão X
         slot.appendChild(card);
       }
     });
 
-    // Coloca o resto no Pool
-    todosAlunos.forEach(nome => {
+    alunosFiltrados.forEach(nome => {
       if (!alunosAlocados.includes(nome)) {
-        const card = criarCardAluno(nome);
-        studentsPool.appendChild(card);
+        studentsPool.appendChild(criarCardAluno(nome));
       }
     });
 
-    ordenarPool(); // Garante que a lista comece em ordem alfabética
+    ordenarPool();
   }
 
   function criarCardAluno(nome, cor = '') {
@@ -305,7 +327,7 @@ document.addEventListener('DOMContentLoaded', () => {
     card.className = 'student-card';
     if (cor) {
       card.dataset.cor = cor;
-      card.classList.add(cor); // Usa a classe do CSS
+      card.classList.add(cor);
     }
     card.draggable = true;
     card.dataset.nome = nome;
@@ -313,32 +335,25 @@ document.addEventListener('DOMContentLoaded', () => {
     card.innerHTML = `
       <span class="card-name" title="${nome}">${nome}</span>
       <button class="color-picker-btn" title="Alternar Cor">🎨</button>
-      <button class="btn-excluir" title="Remover da carteira" style="display: none;">X</button>
+      <button class="btn-excluir" title="Remover da carteira">X</button>
     `;
 
-    // Botão de Excluir da Carteira
     const btnExcluir = card.querySelector('.btn-excluir');
     btnExcluir.addEventListener('click', (e) => {
       e.stopPropagation();
-      if (confirm(`Tem certeza que deseja remover ${nome} desta carteira?`)) {
-        btnExcluir.style.display = 'none';
-        studentsPool.appendChild(card);
-        ordenarPool();
-      }
+      studentsPool.appendChild(card); // O CSS cuida de esconder o X na lista
+      ordenarPool();
     });
 
-    // Botão de Alterar Cor
     const colorBtn = card.querySelector('.color-picker-btn');
     colorBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       const classesCores = ['', 'cor-1', 'cor-2', 'cor-3', 'cor-4', 'cor-5', 'cor-6'];
-      let corAtual = card.dataset.cor || '';
-      let idxAtual = classesCores.indexOf(corAtual);
+      let idxAtual = classesCores.indexOf(card.dataset.cor || '');
       if (idxAtual === -1) idxAtual = 0;
-      
       let proximaCor = classesCores[(idxAtual + 1) % classesCores.length];
       
-      if (corAtual) card.classList.remove(corAtual);
+      if (card.dataset.cor) card.classList.remove(card.dataset.cor);
       if (proximaCor) card.classList.add(proximaCor);
       card.dataset.cor = proximaCor;
     });
@@ -349,19 +364,16 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     card.addEventListener('dragend', () => card.classList.remove('dragging'));
-
     return card;
   }
 
-  // --- EVENTOS DE ARRASTAR E SOLTAR (DRAG AND DROP) ---
+  // --- EVENTOS DRAG AND DROP ---
   studentsPool.addEventListener('dragover', e => e.preventDefault());
   studentsPool.addEventListener('drop', e => {
     e.preventDefault();
     const nome = e.dataTransfer.getData('text/plain');
     const cardExistente = document.querySelector(`.student-card[data-nome="${CSS.escape(nome)}"]`);
-    
     if (cardExistente) {
-      cardExistente.querySelector('.btn-excluir').style.display = 'none'; // Esconde o X na lista
       studentsPool.appendChild(cardExistente);
       ordenarPool();
     }
@@ -370,86 +382,127 @@ document.addEventListener('DOMContentLoaded', () => {
   function handleDropOnDesk(e) {
     e.preventDefault();
     const deskSlot = e.currentTarget;
-    if (deskSlot.querySelector('.student-card')) return; // Só permite um aluno por carteira
-
+    if (deskSlot.querySelector('.student-card')) return;
     const nome = e.dataTransfer.getData('text/plain');
     const cardExistente = document.querySelector(`.student-card[data-nome="${CSS.escape(nome)}"]`);
-    
     if (cardExistente) {
-      cardExistente.querySelector('.btn-excluir').style.display = 'flex'; // Mostra o X na carteira
       deskSlot.appendChild(cardExistente);
     }
   }
 
-  // --- BOTÕES DO RODAPÉ (SORTEIO E RESET) ---
+  // --- BOTÕES DE SORTEIO / LIMPAR / SALVAR MAPA ---
   btnShuffle.addEventListener('click', () => {
-    const cardsNaoAlocados = Array.from(studentsPool.querySelectorAll('.student-card'));
-    if (cardsNaoAlocados.length === 0) {
-      alert('Não há alunos fora das carteiras para sortear!');
-      return;
-    }
-
-    const carteirasVazias = Array.from(seatingGrid.querySelectorAll('.desk-slot')).filter(slot => !slot.querySelector('.student-card'));
-    
-    cardsNaoAlocados.sort(() => Math.random() - 0.5);
-    carteirasVazias.sort(() => Math.random() - 0.5);
-
-    const limite = Math.min(cardsNaoAlocados.length, carteirasVazias.length);
-    for (let i = 0; i < limite; i++) {
-      cardsNaoAlocados[i].querySelector('.btn-excluir').style.display = 'flex';
-      carteirasVazias[i].appendChild(cardsNaoAlocados[i]);
-    }
+    const cards = Array.from(studentsPool.querySelectorAll('.student-card'));
+    const slotsVazios = Array.from(seatingGrid.querySelectorAll('.desk-slot')).filter(s => !s.querySelector('.student-card'));
+    cards.sort(() => Math.random() - 0.5);
+    slotsVazios.sort(() => Math.random() - 0.5);
+    const limite = Math.min(cards.length, slotsVazios.length);
+    for (let i = 0; i < limite; i++) slotsVazios[i].appendChild(cards[i]);
   });
 
   btnResetMapa.addEventListener('click', () => {
-    const cardsNasCarteiras = Array.from(seatingGrid.querySelectorAll('.student-card'));
-    cardsNasCarteiras.forEach(card => {
-      card.querySelector('.btn-excluir').style.display = 'none';
-      studentsPool.appendChild(card);
-    });
+    Array.from(seatingGrid.querySelectorAll('.student-card')).forEach(c => studentsPool.appendChild(c));
     ordenarPool();
   });
 
-  // --- SALVAR MAPA E LEGENDAS NO FIRESTORE ---
   btnSaveMapa.addEventListener('click', async () => {
-    if (!currentTurma || !currentUser) {
-      alert('Nenhuma turma selecionada!');
-      return;
-    }
+    const escola = escolaSelect.value;
+    const turma = turmaSelect.value;
+    if (!escola || !turma) return alert('Nenhuma turma selecionada!');
 
-    // Pega as legendas atuais da tela
     const legendas = {};
-    legendInputs.forEach((input, index) => {
-      legendas[`cor-${index + 1}`] = input.value;
-    });
+    legendInputs.forEach((input, index) => { legendas[`cor-${index + 1}`] = input.value; });
 
-    // Pega as posições e cores dos alunos
     const mapa = {};
-    const slots = seatingGrid.querySelectorAll('.desk-slot');
-    slots.forEach(slot => {
+    seatingGrid.querySelectorAll('.desk-slot').forEach(slot => {
       const card = slot.querySelector('.student-card');
       if (card) {
-        mapa[slot.dataset.deskId] = {
-          nome: card.dataset.nome,
-          cor: card.dataset.cor || ''
-        };
+        mapa[slot.dataset.deskId] = { nome: card.dataset.nome, cor: card.dataset.cor || '' };
       }
     });
 
     try {
-      const docRef = doc(db, 'professores', currentUser.uid);
-      const docSnap = await getDoc(docRef);
-      if (docSnap.exists()) {
-        const dados = docSnap.data();
-        if (dados.turmas[currentTurma]) {
-          dados.turmas[currentTurma].mapa = mapa;
-          dados.turmas[currentTurma].legendas = legendas; // Adiciona as legendas ao banco
-          await setDoc(docRef, dados, { merge: true });
-          alert(`Mapa e Legendas da turma ${currentTurma} salvos com sucesso!`);
-        }
-      }
+      currentData.escolas[escola][turma].mapa = mapa;
+      currentData.escolas[escola][turma].legendas = legendas;
+      await setDoc(doc(db, 'professores', currentUser.uid), currentData);
+      alert('Mapa e legendas salvos!');
     } catch (err) {
-      alert('Erro ao salvar mapa: ' + err.message);
+      alert('Erro ao salvar: ' + err.message);
     }
+  });
+
+  // --- GERENCIADOR DE ALUNOS (MODAL) ---
+  btnManageStudents.addEventListener('click', () => {
+    const escola = escolaSelect.value;
+    const turma = turmaSelect.value;
+    if (!escola || !turma) return alert('Selecione uma turma para gerenciar!');
+    
+    renderListaGerenciamento();
+    managerModal.classList.remove('hidden');
+  });
+
+  btnCloseManager.addEventListener('click', () => {
+    managerModal.classList.add('hidden');
+    carregarTurmaSelecionada(); // Atualiza mapa com as mudanças
+  });
+
+  function renderListaGerenciamento() {
+    const escola = escolaSelect.value;
+    const turma = turmaSelect.value;
+    const alunos = currentData.escolas[escola][turma].alunos.sort();
+    
+    studentListContainer.innerHTML = '';
+    
+    if (alunos.length === 0) {
+      studentListContainer.innerHTML = '<p style="text-align:center; color:#64748b;">Nenhum aluno cadastrado.</p>';
+      return;
+    }
+
+    alunos.forEach(nome => {
+      const item = document.createElement('div');
+      item.className = 'student-list-item';
+      item.innerHTML = `
+        <span style="font-weight:600; color:#002b49;">${nome}</span>
+        <button class="btn danger-outline" style="padding: 0.2rem 0.5rem;" title="Apagar da Turma">Lixeira</button>
+      `;
+
+      item.querySelector('button').addEventListener('click', async () => {
+        if(confirm(`Excluir ${nome} definitivamente desta turma?`)) {
+          // Remove da lista principal
+          const novaLista = currentData.escolas[escola][turma].alunos.filter(a => a !== nome);
+          currentData.escolas[escola][turma].alunos = novaLista;
+          
+          // Remove do mapa salvo, se estiver lá
+          const mapaAtual = currentData.escolas[escola][turma].mapa || {};
+          for (let slot in mapaAtual) {
+            if (mapaAtual[slot].nome === nome || mapaAtual[slot] === nome) {
+              delete mapaAtual[slot];
+            }
+          }
+          
+          // Salva no Firestore instantaneamente
+          await setDoc(doc(db, 'professores', currentUser.uid), currentData);
+          renderListaGerenciamento();
+        }
+      });
+      studentListContainer.appendChild(item);
+    });
+  }
+
+  btnAddStudent.addEventListener('click', async () => {
+    const escola = escolaSelect.value;
+    const turma = turmaSelect.value;
+    const novoNome = formatarNomeCurto(newStudentInput.value.trim().toUpperCase());
+    
+    if (!novoNome) return;
+    if (currentData.escolas[escola][turma].alunos.includes(novoNome)) {
+      alert('Este aluno já existe na turma!');
+      return;
+    }
+
+    currentData.escolas[escola][turma].alunos.push(novoNome);
+    await setDoc(doc(db, 'professores', currentUser.uid), currentData);
+    newStudentInput.value = '';
+    renderListaGerenciamento();
   });
 });
