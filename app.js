@@ -147,7 +147,7 @@ document.addEventListener('DOMContentLoaded', () => {
       
       if (docSnap.exists() && docSnap.data().turmas) {
         const turmas = docSnap.data().turmas;
-        const nomesTurmas = Object.keys(turmas);
+        const nomesTurmas = Object.keys(turmas).sort();
         
         if (nomesTurmas.length === 0) {
           turmaSelect.innerHTML = '<option value="">Nenhuma turma cadastrada</option>';
