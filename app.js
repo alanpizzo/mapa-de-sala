@@ -41,7 +41,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const btnLoadTurma = document.getElementById('btn-load-turma');
   const btnPrintMapa = document.getElementById('btn-print-mapa');
   const btnSaveMapa = document.getElementById('btn-save-mapa');
-  const printHeader = document.getElementById('print-header'); // Cabeçalho de Impressão
+  const printHeader = document.getElementById('print-header'); 
   
   const cadTurmaInput = document.getElementById('cad-turma-input');
   const cadNomesTextarea = document.getElementById('cad-nomes-textarea');
@@ -57,6 +57,16 @@ document.addEventListener('DOMContentLoaded', () => {
   const deskIndicator = document.getElementById('teacher-desk-indicator');
   const blackboard = document.getElementById('blackboard-btn');
 
+  // Inputs das Legendas
+  const legendInputs = [
+    document.getElementById('legenda-cor-1'),
+    document.getElementById('legenda-cor-2'),
+    document.getElementById('legenda-cor-3'),
+    document.getElementById('legenda-cor-4'),
+    document.getElementById('legenda-cor-5'),
+    document.getElementById('legenda-cor-6')
+  ];
+
   let currentUser = null;
   let currentTurma = null;
 
@@ -65,6 +75,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const partes = nomeCompleto.trim().split(/\s+/);
     if (partes.length <= 2) return nomeCompleto;
     return `${partes[0]} ${partes[partes.length - 1]}`;
+  }
+
+  // Ordena os alunos no painel esquerdo em Ordem Alfabética
+  function ordenarPool() {
+    const cards = Array.from(studentsPool.querySelectorAll('.student-card'));
+    cards.sort((a, b) => a.dataset.nome.localeCompare(b.dataset.nome));
+    studentsPool.innerHTML = '';
+    cards.forEach(card => studentsPool.appendChild(card));
   }
 
   // --- LOGIN E AUTENTICAÇÃO ---
@@ -100,7 +118,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // --- MONTAGEM DA GRADE DE CARTEIRAS ---
   function buildGrid() {
-    seatingGrid.innerHTML = '';
+    seatingGrid.innerHTML = ''; // Esvazia toda a grade (resolve bug do clone de carteiras)
     for (let i = 1; i <= 42; i++) {
       const desk = document.createElement('div');
       desk.className = 'desk-slot';
@@ -147,7 +165,7 @@ document.addEventListener('DOMContentLoaded', () => {
       
       if (docSnap.exists() && docSnap.data().turmas) {
         const turmas = docSnap.data().turmas;
-        const nomesTurmas = Object.keys(turmas).sort();
+        const nomesTurmas = Object.keys(turmas).sort(); // Ordena as turmas no select
         
         if (nomesTurmas.length === 0) {
           turmaSelect.innerHTML = '<option value="">Nenhuma turma cadastrada</option>';
@@ -161,7 +179,6 @@ document.addEventListener('DOMContentLoaded', () => {
           turmaSelect.appendChild(opt);
         });
 
-        // CARREGA A PRIMEIRA TURMA AUTOMATICAMENTE AO ENTRAR
         turmaSelect.value = nomesTurmas[0];
         carregarTurmaSelecionada();
 
@@ -173,7 +190,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // --- CARREGA OS ALUNOS DA TURMA SELECIONADA ---
   turmaSelect.addEventListener('change', carregarTurmaSelecionada);
   btnLoadTurma.addEventListener('click', carregarTurmaSelecionada);
 
@@ -182,7 +198,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!turmaNome) return;
     currentTurma = turmaNome;
 
-    // Atualiza o Cabeçalho de Impressão dinamicamente
     if (printHeader) {
       const dataHoje = new Date().toLocaleDateString('pt-BR');
       printHeader.innerHTML = `
@@ -196,7 +211,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const docSnap = await getDoc(docRef);
       if (docSnap.exists() && docSnap.data().turmas[turmaNome]) {
         const dadosTurma = docSnap.data().turmas[turmaNome];
-        renderizarAlunosEMapa(dadosTurma.alunos, dadosTurma.mapa || {});
+        renderizarAlunosEMapa(dadosTurma.alunos, dadosTurma.mapa || {}, dadosTurma.legendas || {});
       }
     } catch (err) {
       alert('Erro ao carregar turma: ' + err.message);
@@ -228,7 +243,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
       dadosAtuais.turmas[nomeTurma] = {
         alunos: listaAlunos,
-        mapa: {}
+        mapa: dadosAtuais.turmas[nomeTurma]?.mapa || {}, // Preserva mapa se já existir
+        legendas: dadosAtuais.turmas[nomeTurma]?.legendas || {} // Preserva legendas se já existir
       };
 
       await setDoc(docRef, dadosAtuais, { merge: true });
@@ -247,74 +263,92 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // --- RENDERIZAÇÃO DOS CARTÕES DE ALUNOS ---
-  function renderizarAlunosEMapa(todosAlunos, mapaSalvo) {
-    buildGrid();
+  function renderizarAlunosEMapa(todosAlunos, mapaSalvo, legendasSalvas) {
+    buildGrid(); // Passa a vassoura antes de carregar
     studentsPool.innerHTML = '';
+
+    // Restaura as legendas salvas
+    legendInputs.forEach((input, index) => {
+      const corKey = `cor-${index + 1}`;
+      input.value = legendasSalvas[corKey] || `Grupo ${index + 1}`;
+    });
 
     const alunosAlocados = Object.values(mapaSalvo).map(item => typeof item === 'string' ? item : item.nome);
 
+    // Coloca alunos que já tem carteira
     Object.keys(mapaSalvo).forEach(deskId => {
       const slot = seatingGrid.querySelector(`[data-desk-id="${deskId}"]`);
       if (slot) {
         const item = mapaSalvo[deskId];
         const nomeAluno = typeof item === 'string' ? item : item.nome;
         const corCard = typeof item === 'object' ? item.cor : '';
+        
         const card = criarCardAluno(nomeAluno, corCard);
+        card.querySelector('.btn-excluir').style.display = 'flex'; // Exibe botão X
         slot.appendChild(card);
       }
     });
 
+    // Coloca o resto no Pool
     todosAlunos.forEach(nome => {
       if (!alunosAlocados.includes(nome)) {
         const card = criarCardAluno(nome);
         studentsPool.appendChild(card);
       }
     });
+
+    ordenarPool(); // Garante que a lista comece em ordem alfabética
   }
 
   function criarCardAluno(nome, cor = '') {
     const card = document.createElement('div');
     card.className = 'student-card';
-    card.draggable = true;
-    card.dataset.nome = nome;
-    
     if (cor) {
       card.dataset.cor = cor;
-      card.style.backgroundColor = cor;
+      card.classList.add(cor); // Usa a classe do CSS
     }
+    card.draggable = true;
+    card.dataset.nome = nome;
 
     card.innerHTML = `
       <span class="card-name" title="${nome}">${nome}</span>
       <button class="color-picker-btn" title="Alternar Cor">🎨</button>
+      <button class="btn-excluir" title="Remover da carteira" style="display: none;">X</button>
     `;
+
+    // Botão de Excluir da Carteira
+    const btnExcluir = card.querySelector('.btn-excluir');
+    btnExcluir.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (confirm(`Tem certeza que deseja remover ${nome} desta carteira?`)) {
+        btnExcluir.style.display = 'none';
+        studentsPool.appendChild(card);
+        ordenarPool();
+      }
+    });
+
+    // Botão de Alterar Cor
+    const colorBtn = card.querySelector('.color-picker-btn');
+    colorBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const classesCores = ['', 'cor-1', 'cor-2', 'cor-3', 'cor-4', 'cor-5', 'cor-6'];
+      let corAtual = card.dataset.cor || '';
+      let idxAtual = classesCores.indexOf(corAtual);
+      if (idxAtual === -1) idxAtual = 0;
+      
+      let proximaCor = classesCores[(idxAtual + 1) % classesCores.length];
+      
+      if (corAtual) card.classList.remove(corAtual);
+      if (proximaCor) card.classList.add(proximaCor);
+      card.dataset.cor = proximaCor;
+    });
 
     card.addEventListener('dragstart', e => {
       e.dataTransfer.setData('text/plain', nome);
-      e.dataTransfer.setData('card-color', card.dataset.cor || '');
       card.classList.add('dragging');
     });
 
     card.addEventListener('dragend', () => card.classList.remove('dragging'));
-
-    const colorBtn = card.querySelector('.color-picker-btn');
-    colorBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const cores = [
-        '',          // Neutro
-        '#d1fae5',   // Verde
-        '#dbeafe',   // Azul
-        '#fef3c7',   // Amarelo
-        '#f3e8ff',   // Roxo
-        '#ffe4e6',   // Rosa
-        '#ffedd5'    // Laranja
-      ];
-      let corAtual = card.dataset.cor || '';
-      let idxAtual = cores.indexOf(corAtual);
-      let proximaCor = cores[(idxAtual + 1) % cores.length];
-      
-      card.dataset.cor = proximaCor;
-      card.style.backgroundColor = proximaCor;
-    });
 
     return card;
   }
@@ -324,17 +358,12 @@ document.addEventListener('DOMContentLoaded', () => {
   studentsPool.addEventListener('drop', e => {
     e.preventDefault();
     const nome = e.dataTransfer.getData('text/plain');
-    const cor = e.dataTransfer.getData('card-color');
     const cardExistente = document.querySelector(`.student-card[data-nome="${CSS.escape(nome)}"]`);
     
     if (cardExistente) {
-      if (cor) {
-        cardExistente.dataset.cor = cor;
-        cardExistente.style.backgroundColor = cor;
-      }
+      cardExistente.querySelector('.btn-excluir').style.display = 'none'; // Esconde o X na lista
       studentsPool.appendChild(cardExistente);
-    } else {
-      studentsPool.appendChild(criarCardAluno(nome, cor));
+      ordenarPool();
     }
   });
 
@@ -344,17 +373,11 @@ document.addEventListener('DOMContentLoaded', () => {
     if (deskSlot.querySelector('.student-card')) return; // Só permite um aluno por carteira
 
     const nome = e.dataTransfer.getData('text/plain');
-    const cor = e.dataTransfer.getData('card-color');
     const cardExistente = document.querySelector(`.student-card[data-nome="${CSS.escape(nome)}"]`);
     
     if (cardExistente) {
-      if (cor) {
-        cardExistente.dataset.cor = cor;
-        cardExistente.style.backgroundColor = cor;
-      }
+      cardExistente.querySelector('.btn-excluir').style.display = 'flex'; // Mostra o X na carteira
       deskSlot.appendChild(cardExistente);
-    } else {
-      deskSlot.appendChild(criarCardAluno(nome, cor));
     }
   }
 
@@ -373,22 +396,34 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const limite = Math.min(cardsNaoAlocados.length, carteirasVazias.length);
     for (let i = 0; i < limite; i++) {
+      cardsNaoAlocados[i].querySelector('.btn-excluir').style.display = 'flex';
       carteirasVazias[i].appendChild(cardsNaoAlocados[i]);
     }
   });
 
   btnResetMapa.addEventListener('click', () => {
     const cardsNasCarteiras = Array.from(seatingGrid.querySelectorAll('.student-card'));
-    cardsNasCarteiras.forEach(card => studentsPool.appendChild(card));
+    cardsNasCarteiras.forEach(card => {
+      card.querySelector('.btn-excluir').style.display = 'none';
+      studentsPool.appendChild(card);
+    });
+    ordenarPool();
   });
 
-  // --- SALVAR MAPA NO FIRESTORE ---
+  // --- SALVAR MAPA E LEGENDAS NO FIRESTORE ---
   btnSaveMapa.addEventListener('click', async () => {
     if (!currentTurma || !currentUser) {
       alert('Nenhuma turma selecionada!');
       return;
     }
 
+    // Pega as legendas atuais da tela
+    const legendas = {};
+    legendInputs.forEach((input, index) => {
+      legendas[`cor-${index + 1}`] = input.value;
+    });
+
+    // Pega as posições e cores dos alunos
     const mapa = {};
     const slots = seatingGrid.querySelectorAll('.desk-slot');
     slots.forEach(slot => {
@@ -408,8 +443,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const dados = docSnap.data();
         if (dados.turmas[currentTurma]) {
           dados.turmas[currentTurma].mapa = mapa;
+          dados.turmas[currentTurma].legendas = legendas; // Adiciona as legendas ao banco
           await setDoc(docRef, dados, { merge: true });
-          alert(`Mapa da turma ${currentTurma} salvo com sucesso!`);
+          alert(`Mapa e Legendas da turma ${currentTurma} salvos com sucesso!`);
         }
       }
     } catch (err) {
