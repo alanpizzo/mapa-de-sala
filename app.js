@@ -180,6 +180,17 @@ document.addEventListener('DOMContentLoaded', () => {
     escolaSelect.innerHTML = '';
     const escolas = Object.keys(currentData.escolas || {}).sort();
     
+    // --- INÍCIO DA NOVIDADE: AUTOCOMPLETAR NO CADASTRO ---
+    let datalist = document.getElementById('escolas-datalist');
+    if (!datalist) {
+      datalist = document.createElement('datalist');
+      datalist.id = 'escolas-datalist';
+      document.body.appendChild(datalist);
+      cadEscolaInput.setAttribute('list', 'escolas-datalist');
+    }
+    datalist.innerHTML = '';
+    // --- FIM DA NOVIDADE ---
+
     if (escolas.length === 0) {
       escolaSelect.innerHTML = '<option value="">Nenhuma escola cadastrada</option>';
       turmaSelect.innerHTML = '<option value="">Nenhuma turma</option>';
@@ -187,7 +198,13 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     escolas.forEach(esc => {
+      // Adiciona no menu superior de visualização
       escolaSelect.appendChild(new Option(esc, esc));
+      
+      // Adiciona na lista de sugestões da tela de cadastro
+      const option = document.createElement('option');
+      option.value = esc;
+      datalist.appendChild(option);
     });
     
     atualizarSelectTurma();
